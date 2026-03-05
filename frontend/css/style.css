@@ -1,0 +1,54 @@
+/* Barra de Navegação */
+.navbar-custom { 
+    background-color: #3b5b78; 
+}
+
+/* Título da tela inicial */
+.text-custom { 
+    color: #3b5b78; 
+}
+
+/* Botão de Salvar */
+.btn-custom-primary { 
+    background-color: #4f7b9e; 
+    color: white; 
+    border: none; 
+}
+.btn-custom-primary:hover { 
+    background-color: #3b5b78; 
+    color: white; 
+}
+
+/* Botão de Excluir */
+.btn-soft-red { 
+    background-color: #d9534f; 
+    color: white; 
+    border: none; 
+}
+.btn-soft-red:hover { 
+    background-color: #c9302c; 
+    color: white; 
+}
+
+/* Botão de editar nas tabelas */
+.btn-outline-custom { 
+    border: 1px solid #4f7b9e; 
+    color: #4f7b9e; 
+    background-color: white; 
+}
+.btn-outline-custom:hover { 
+    background-color: #4f7b9e; 
+    color: white; 
+}
+
+/* Espaçamento dentro das tabelas pra não ficar com muito espaço sobrando */
+.table th, .table td { 
+    padding: 12px 15px !important; 
+}
+
+/* Cor do cabeçalho da tabela pra melhorar a visualização */
+.thead-custom th { 
+    background-color: #6c757d !important; 
+    color: #ffffff !important; 
+    border-bottom: 2px solid #5a6268 !important;
+}

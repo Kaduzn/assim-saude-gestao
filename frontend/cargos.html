@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Assim Saúde - Cargos</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="bg-light">
+
+    <nav class="navbar navbar-expand-lg navbar-dark navbar-custom shadow-sm">
+        <div class="container">
+            <a class="navbar-brand" href="index.html"><strong>Assim Saúde</strong></a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav">
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle active" href="#" id="navbarDropdown" role="button" data-bs-toggle="dropdown">
+                            Cadastro
+                        </a>
+                        <ul class="dropdown-menu">
+                            <li><a class="dropdown-item" href="cargos.html">Cargo</a></li>
+                            <li><a class="dropdown-item" href="funcionarios.html">Funcionário</a></li>
+                        </ul>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="relatorio.html">Relatório</a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mt-4">
+        <h3 class="text-secondary mb-3">Gestão de Cargos</h3>
+
+        <div class="row mb-4">
+            <div class="col-md-9">
+                <input type="text" id="inputPesquisa" class="form-control form-control-lg bg-white shadow-sm" placeholder="Digite o nome do cargo" oninput="this.value = this.value.replace(/[^a-zA-ZÀ-ÿ\s]/g, '')">
+            </div>
+            <div class="col-md-3">
+                <button class="btn btn-secondary btn-lg w-100 shadow-sm" onclick="pesquisar()">Pesquisar</button>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-md-4 mb-4">
+                <div class="card shadow-sm border-0 card-form">
+                    <div class="card-body p-4">
+                        <h5 class="card-title fw-bold mb-4 text-dark" id="formTitle">Novo Cargo</h5>
+                        <form id="formCargo">
+                            <input type="hidden" id="cargoId">
+                            
+                            <div class="mb-3">
+                                <label for="nome" class="form-label fw-bold small text-secondary">Nome *</label>
+                                <input type="text" class="form-control" id="nome" required maxlength="100" placeholder="Ex: Desenvolvedor Junior" oninput="this.value = this.value.replace(/[^a-zA-ZÀ-ÿ\s]/g, '')">
+                            </div>
+                            <div class="mb-3">
+                                <label for="salario" class="form-label fw-bold small text-secondary">Salário (R$) *</label>
+                                <input type="text" class="form-control" id="salario" required maxlength="14" oninput="formatarMoeda(this)" placeholder="0,00">
+                            </div>
+                            
+                            <div class="d-grid gap-2 mt-4">
+                                <button type="submit" class="btn btn-custom-primary btn-lg">Salvar</button>
+                                <button type="button" class="btn btn-soft-red d-none" id="btnExcluir" onclick="excluir()">Excluir</button>
+                                <button type="button" class="btn btn-link text-secondary text-decoration-none" onclick="cancelar()">Cancelar</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-8">
+                <div class="table-responsive shadow-sm bg-white border rounded">
+                    <table class="table table-hover table-striped text-center align-middle mb-0">
+                        <thead class="thead-custom">
+                            <tr>
+                                <th style="width: 50%;">Nome do cargo</th>
+                                <th style="width: 25%;">Salário (R$)</th>
+                                <th style="width: 25%;">Editar cargo</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabelaCargos">
+                        </tbody>
+                    </table>
+                </div>
+
+                <div id="paginacao" class="d-flex justify-content-between align-items-center mt-3 d-none">
+                    <button id="btnAnterior" class="btn btn-sm btn-outline-secondary" onclick="mudarPagina(-1)">Anterior</button>
+                    <span id="infoPagina" class="small text-muted">Página 1 de 1</span>
+                    <button id="btnProximo" class="btn btn-sm btn-outline-secondary" onclick="mudarPagina(1)">Próximo</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="mt-5 mb-5 text-center">
+            <a href="index.html" class="btn btn-outline-secondary btn-sm">&larr; Voltar para o Início</a>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <script>
+        const API_URL = 'http://localhost:8080/api/cargos';
+        let dadosCompletos = [];
+        let paginaAtual = 1;
+        const ITENS_POR_PAGINA = 10;
+        
+        document.addEventListener('DOMContentLoaded', () => carregarTabela());
+        
+        function formatarMoeda(campo) {
+            let valor = campo.value.replace(/\D/g, ''); 
+            if (valor !== '') {
+                valor = (valor / 100).toFixed(2) + '';
+                valor = valor.replace(".", ",");
+                valor = valor.replace(/(\d)(\d{3})(\d{3}),/g, "$1.$2.$3,");
+                valor = valor.replace(/(\d)(\d{3}),/g, "$1.$2,");
+                campo.value = valor;
+            } else { campo.value = ''; }
+        }
+        
+        async function carregarTabela(nome = '') {
+            try {
+                const response = await fetch(nome ? `${API_URL}?nome=${nome}` : API_URL);
+                dadosCompletos = await response.json();
+                paginaAtual = 1;
+                renderizarTabela();
+            } catch (error) { console.error(error); }
+        }
+        
+        function renderizarTabela() {
+            const tbody = document.getElementById('tabelaCargos');
+            tbody.innerHTML = ''; 
+            if (dadosCompletos.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="3" class="text-center text-muted">Nenhum cargo encontrado.</td></tr>';
+                document.getElementById('paginacao').classList.add('d-none');
+                return;
+            }
+            document.getElementById('paginacao').classList.remove('d-none');
+            const inicio = (paginaAtual - 1) * ITENS_POR_PAGINA;
+            const dadosDaPagina = dadosCompletos.slice(inicio, inicio + ITENS_POR_PAGINA);
+            dadosDaPagina.forEach(cargo => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `<td>${cargo.nome}</td><td>${cargo.salario.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</td><td><button class="btn btn-sm btn-outline-custom" onclick='selecionarCargo(${JSON.stringify(cargo)})'>Editar</button></td>`;
+                tbody.appendChild(tr);
+            });
+            const totalPaginas = Math.ceil(dadosCompletos.length / ITENS_POR_PAGINA);
+            document.getElementById('infoPagina').innerText = `Página ${paginaAtual} de ${totalPaginas}`;
+            document.getElementById('btnAnterior').disabled = paginaAtual === 1;
+            document.getElementById('btnProximo').disabled = paginaAtual === totalPaginas;
+        }
+        
+        function mudarPagina(direcao) { paginaAtual += direcao; renderizarTabela(); }
+        function pesquisar() { carregarTabela(document.getElementById('inputPesquisa').value); }
+        
+        function selecionarCargo(cargo) {
+            document.getElementById('cargoId').value = cargo.id;
+            document.getElementById('nome').value = cargo.nome;
+            document.getElementById('salario').value = cargo.salario.toLocaleString('pt-BR', { minimumFractionDigits: 2 });
+            document.getElementById('formTitle').innerText = 'Editando Cargo';
+            document.getElementById('btnExcluir').classList.remove('d-none'); 
+        }
+        
+        function cancelar() {
+            document.getElementById('formCargo').reset();
+            document.getElementById('cargoId').value = '';
+            document.getElementById('formTitle').innerText = 'Novo Cargo';
+            document.getElementById('btnExcluir').classList.add('d-none'); 
+        }
+        
+        document.getElementById('formCargo').addEventListener('submit', async function(e) {
+        e.preventDefault(); 
+        let salarioConvertido = parseFloat(document.getElementById('salario').value.replace(/\./g, '').replace(',', '.'));
+        const cargo = { nome: document.getElementById('nome').value, salario: salarioConvertido };
+        const id = document.getElementById('cargoId').value;
+        
+        try {
+            const response = await fetch(id ? `${API_URL}/${id}` : API_URL, { 
+                method: id ? 'PUT' : 'POST', 
+                headers: { 'Content-Type': 'application/json' }, 
+                body: JSON.stringify(cargo) 
+            });
+            
+            if (response.ok) { 
+                alert('Cargo salvo com sucesso!'); 
+                cancelar(); 
+                carregarTabela(); 
+            } else {
+                alert('Não foi possível salvar o cargo.\n\nAtenção: Verifique se já existe um Cargo cadastrado com esse nome.');
+            }
+        } catch (error) { 
+            console.error(error); 
+            alert('Não foi possível salvar o cargo.\n\nAtenção: Verifique se já existe um Cargo cadastrado com esse nome.');
+        }
+        });
+        
+        async function excluir() {
+            const id = document.getElementById('cargoId').value;
+            if (id && confirm('Tem certeza que deseja excluir esse cargo?')) {
+                try {
+                    const response = await fetch(`${API_URL}/${id}`, { method: 'DELETE' });
+                    if (response.ok) { alert('Cargo excluiído com sucesso!'); cancelar(); carregarTabela(); }
+                    else { alert('Erro: Verifique se há funcionários neste cargo.'); }
+                } catch (error) { console.error(error); }
+            }
+        }
+    </script>
+</body>
+</html>
